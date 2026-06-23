@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ni-RM Buy Price Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; }
+    .sidebar::-webkit-scrollbar { width: 4px; }
+    .sidebar::-webkit-scrollbar-thumb { background: #374151; border-radius: 2px; }
+    .main::-webkit-scrollbar { width: 6px; }
+    .main::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+    input[type="number"] { -moz-appearance: textfield; }
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .collapse-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+    .collapse-content.open { max-height: 2000px; }
+    .toggle-dot { transition: transform 0.2s ease; }
+    .hero-negative { background: linear-gradient(135deg, #7f1d1d, #991b1b); }
+    .hero-positive { background: linear-gradient(135deg, #064e3b, #047857); }
+    .hero-warning { background: linear-gradient(135deg, #78350f, #b45309); }
+    .section-header { cursor: pointer; user-select: none; }
+    .section-header:hover { opacity: 0.85; }
+    @media (max-width: 1024px) { .layout { flex-direction: column; } .sidebar { width: 100% !important; max-height: none !important; } }
+    input:focus { outline: none; border-color: #3b82f6 !important; box-shadow: 0 0 0 2px rgba(59,130,246,0.2); }
+  </style>
+</head>
+<body>
+  <div class="layout flex h-screen bg-gray-50">
+    <!-- SIDEBAR -->
+    <aside class="sidebar w-80 bg-gray-900 text-gray-300 overflow-y-auto flex-shrink-0 p-5 space-y-5 max-h-screen">
+      <div class="flex items-center gap-3 pb-3 border-b border-gray-700">
+        <div class="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white font-bold text-sm">Ni</div>
+        <div>
+          <div class="text-white font-semibold text-sm">Ni-RM Calculator</div>
+          <div class="text-xs text-gray-500">Buy Price Estimator</div>
+        </div>
+      </div>
+
+      <!-- Vendor Name / Batch Ref -->
+      <div style="border-top:1px solid #374151;border-bottom:1px solid #374151;padding:12px 0;">
+        <div class="space-y-1.5">
+          <div><label class="text-xs text-gray-400">Vendor Name</label><input type="text" id="vendorName" placeholder="e.g. Hindustan Zinc" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          <div><label class="text-xs text-gray-400">Batch / Lot Reference</label><input type="text" id="batchRef" placeholder="e.g. HZ-2026-04-LOT3" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+        </div>
+      </div>
+
+      <!-- Section 1: Raw Material Spec -->
+      <div>
+        <div class="flex items-center justify-between text-xs font-semibold text-gray-400 uppercase tracking-wider">
+          <span>Raw Material Composition (%)</span>
+          <span id="totalPct" class="text-xs font-mono text-gray-500">0%</span>
+        </div>
+        <div id="s1" class="mt-2 space-y-1.5">
+          <div id="totalWarning" class="hidden text-xs text-red-400 bg-red-900/30 px-2 py-1 rounded">Total metals + moisture > 100%</div>
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">
+            <div><label class="text-xs text-gray-400">Ni %</label><input type="number" id="el_Ni" value="23.19" step="0.01" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Co %</label><input type="number" id="el_Co" value="0.096" step="0.001" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Cu %</label><input type="number" id="el_Cu" value="0.89" step="0.01" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Fe %</label><input type="number" id="el_Fe" value="6.76" step="0.01" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Mn %</label><input type="number" id="el_Mn" value="0.022" step="0.001" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Mg %</label><input type="number" id="el_Mg" value="0.14" step="0.01" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Sn %</label><input type="number" id="el_Sn" value="2.30" step="0.01" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Zn %</label><input type="number" id="el_Zn" value="0.13" step="0.01" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Al %</label><input type="number" id="el_Al" value="3.17" step="0.01" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400">Ca %</label><input type="number" id="el_Ca" value="0.57" step="0.01" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Recoverable if Li recovery toggle is ON">Li %</label><input type="number" id="el_Li" value="0.00" step="0.001" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          </div>
+          <div class="mt-1"><label class="text-xs text-gray-400">Moisture %</label><input type="number" id="moisture" value="20" step="0.1" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+        </div>
+      </div>
+
+      <!-- Section 2: Market Prices -->
+      <div>
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Market Prices</div>
+        <div class="space-y-1.5">
+          <div><label class="text-xs text-gray-400">USD/INR</label><input type="number" id="usdInr" value="94" step="0.5" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+        </div>
+      </div>
+
+      <!-- Section 3: Metal LME Prices (USD/tonne) -->
+      <div>
+        <div class="section-header flex items-center justify-between text-xs font-semibold text-gray-400 uppercase tracking-wider" onclick="toggleCollapse('s_lme')">
+          <span>Metal LME Prices (USD/tonne)</span>
+          <span class="text-gray-600 text-xs">▼</span>
+        </div>
+        <div id="s_lme" class="collapse-content open mt-2 space-y-1.5">
+          <div><label class="text-xs text-gray-400">Ni</label><input type="number" id="lme_Ni" value="16000" step="100" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"><span class="text-xs text-emerald-400 font-mono"> ≈ ₹<span id="lme_Ni_rs">0</span>/kg</span></div>
+          <div><label class="text-xs text-gray-400">Co</label><input type="number" id="lme_Co" value="33000" step="100" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"><span class="text-xs text-emerald-400 font-mono"> ≈ ₹<span id="lme_Co_rs">0</span>/kg</span></div>
+          <div><label class="text-xs text-gray-400">Cu</label><input type="number" id="lme_Cu" value="9500" step="50" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"><span class="text-xs text-emerald-400 font-mono"> ≈ ₹<span id="lme_Cu_rs">0</span>/kg</span></div>
+          <div><label class="text-xs text-gray-400">Sn</label><input type="number" id="lme_Sn" value="31000" step="100" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"><span class="text-xs text-emerald-400 font-mono"> ≈ ₹<span id="lme_Sn_rs">0</span>/kg</span></div>
+          <div><label class="text-xs text-gray-400">Li</label><input type="number" id="lme_Li" value="13000" step="100" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"><span class="text-xs text-emerald-400 font-mono"> ≈ ₹<span id="lme_Li_rs">0</span>/kg</span></div>
+        </div>
+      </div>
+
+      <!-- Section 4: Realization % of LME -->
+      <div>
+        <div class="section-header flex items-center justify-between text-xs font-semibold text-gray-400 uppercase tracking-wider" onclick="toggleCollapse('s_real')">
+          <span>Realization % of LME</span>
+          <span class="text-gray-600 text-xs">▼</span>
+        </div>
+        <div id="s_real" class="collapse-content open mt-2 space-y-2">
+          <div>
+            <label class="text-xs text-gray-400">Ni Realization: <span id="real_Ni_val" class="text-white font-mono">100</span>%</label>
+            <input type="range" id="real_Ni" value="100" min="0" max="105" step="0.5" class="w-full accent-emerald-500" style="accent-color:#00e5a0">
+            <div class="text-xs text-emerald-400/70 font-mono">Effective: ₹<span id="real_Ni_eff">0</span>/kg</div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400">Co Realization: <span id="real_Co_val" class="text-white font-mono">55</span>%</label>
+            <input type="range" id="real_Co" value="55" min="0" max="100" step="0.5" class="w-full" style="accent-color:#f59e0b">
+            <div class="text-xs text-amber-400/70 font-mono">Effective: ₹<span id="real_Co_eff">0</span>/kg</div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400">Cu Realization: <span id="real_Cu_val" class="text-white font-mono">55</span>%</label>
+            <input type="range" id="real_Cu" value="55" min="0" max="100" step="0.5" class="w-full" style="accent-color:#f97316">
+            <div class="text-xs text-orange-400/70 font-mono">Effective: ₹<span id="real_Cu_eff">0</span>/kg</div>
+          </div>
+          <div>
+            <label class="text-xs text-gray-400">Sn Realization: <span id="real_Sn_val" class="text-white font-mono">55</span>%</label>
+            <input type="range" id="real_Sn" value="55" min="0" max="100" step="0.5" class="w-full" style="accent-color:#8b5cf6">
+            <div class="text-xs text-purple-400/70 font-mono">Effective: ₹<span id="real_Sn_eff">0</span>/kg</div>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <label class="text-xs text-gray-400">Include Li Revenue</label>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="liRevenueToggle" class="sr-only peer" onchange="document.getElementById('liRevenueOn').value=this.checked?'1':'0'">
+              <input type="hidden" id="liRevenueOn" value="0">
+              <div class="toggle-track w-9 h-5 bg-gray-700 rounded-full peer-checked:bg-cyan-600 transition-colors"></div>
+              <div class="toggle-dot absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4"></div>
+            </label>
+          </div>
+          <div class="text-[10px] text-gray-500 italic">Recovery via toggle — not threshold gated</div>
+          <div id="liRealSection">
+            <label class="text-xs text-gray-400">Li Realization: <span id="real_Li_val" class="text-white font-mono">60</span>%</label>
+            <input type="range" id="real_Li" value="60" min="0" max="100" step="0.5" class="w-full" style="accent-color:#06b6d4">
+            <div class="text-xs text-cyan-400/70 font-mono">Effective: ₹<span id="real_Li_eff">0</span>/kg</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Chemical Prices (collapsible) -->
+      <div>
+        <div class="section-header flex items-center justify-between text-xs font-semibold text-gray-400 uppercase tracking-wider" onclick="toggleCollapse('s3')">
+          <span>Chemical Prices (Rs/kg)</span>
+          <span class="text-gray-600 text-xs">▼</span>
+        </div>
+        <div id="s3" class="collapse-content open mt-2 space-y-1.5">
+          <div class="grid grid-cols-2 gap-x-3 gap-y-1.5">
+            <div><label class="text-xs text-gray-400" title="Used for leaching and solvent extraction">H₂SO₄</label><input type="number" id="chem_H2SO4" value="28" step="1" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Used for neutralization and precipitation">NaOH</label><input type="number" id="chem_NaOH" value="42" step="1" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Used as a reducing agent">SO₂</label><input type="number" id="chem_SO2" value="20" step="1" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Surfactant for froth flotation">SLS</label><input type="number" id="chem_SLS" value="270" step="5" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Used for precipitation of carbonates">Na₂CO₃</label><input type="number" id="chem_Na2CO3" value="35" step="1" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Depressant in flotation">Gelatin</label><input type="number" id="chem_Gelatin" value="665" step="5" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Buffer and pH stabilizer">Boric Acid</label><input type="number" id="chem_BoricAcid" value="140" step="5" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Oxidizing agent for impurity removal">H₂O₂</label><input type="number" id="chem_H2O2" value="48" step="1" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          </div>
+          <div class="grid grid-cols-1 gap-y-1.5 mt-2">
+            <div><label class="text-xs text-gray-400" title="Extractant for nickel solvent extraction">Solvent</label><input type="number" id="solv_Solvent" value="1200" step="50" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Diluent for solvent extraction">Diluent</label><input type="number" id="solv_Diluent" value="280" step="10" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+            <div><label class="text-xs text-gray-400" title="Modifier for phase separation">Isodecanol</label><input type="number" id="solv_Isodecanol" value="145" step="5" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 4: Processing Parameters -->
+      <div>
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Processing Parameters</div>
+        <div class="space-y-2">
+          <!-- Per-metal recovery sliders -->
+          <div class="space-y-3">
+            <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Metal Recovery %</div>
+            <div>
+              <label class="text-xs text-gray-400"><span class="inline-block w-2 h-2 rounded-full bg-[#00e5a0] align-middle mr-1"></span>Ni Recovery: <span id="rec_Ni_val" class="text-white font-mono">95.0</span>%</label>
+              <input type="range" id="rec_Ni" value="95" min="0" max="100" step="0.5" class="w-full" style="accent-color:#00e5a0">
+              <div class="flex justify-between text-[10px] text-gray-600 mt-0.5"><span>80%</span><span>100%</span></div>
+            </div>
+            <div>
+              <label class="text-xs text-gray-400"><span class="inline-block w-2 h-2 rounded-full bg-[#f59e0b] align-middle mr-1"></span>Co Recovery: <span id="rec_Co_val" class="text-white font-mono">88.0</span>%</label>
+              <input type="range" id="rec_Co" value="88" min="0" max="100" step="0.5" class="w-full" style="accent-color:#f59e0b">
+              <div class="flex justify-between text-[10px] text-gray-600 mt-0.5"><span>70%</span><span>97%</span></div>
+            </div>
+            <div>
+              <label class="text-xs text-gray-400"><span class="inline-block w-2 h-2 rounded-full bg-[#f97316] align-middle mr-1"></span>Cu Recovery: <span id="rec_Cu_val" class="text-white font-mono">85.0</span>%</label>
+              <input type="range" id="rec_Cu" value="85" min="0" max="100" step="0.5" class="w-full" style="accent-color:#f97316">
+              <div class="flex justify-between text-[10px] text-gray-600 mt-0.5"><span>70%</span><span>97%</span></div>
+            </div>
+            <div>
+              <label class="text-xs text-gray-400"><span class="inline-block w-2 h-2 rounded-full bg-[#8b5cf6] align-middle mr-1"></span>Sn Recovery: <span id="rec_Sn_val" class="text-white font-mono">92.0</span>%</label>
+              <input type="range" id="rec_Sn" value="92" min="0" max="100" step="0.5" class="w-full" style="accent-color:#8b5cf6">
+              <div class="flex justify-between text-[10px] text-gray-600 mt-0.5"><span>85%</span><span>98%</span></div>
+            </div>
+            <div>
+              <label class="text-xs text-gray-400"><span class="inline-block w-2 h-2 rounded-full bg-[#06b6d4] align-middle mr-1"></span>Li Recovery: <span id="rec_Li_val" class="text-white font-mono">80.0</span>%</label>
+              <input type="range" id="rec_Li" value="80" min="0" max="100" step="0.5" class="w-full" style="accent-color:#06b6d4">
+              <div class="flex justify-between text-[10px] text-gray-600 mt-0.5"><span>60%</span><span>97%</span></div>
+            </div>
+          </div>
+          <div><label class="text-xs text-gray-400">Boric Acid (kg/batch)</label><input type="number" id="boricAcid" value="10" step="0.5" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          <div><label class="text-xs text-gray-400">Net Margin (%)</label><input type="number" id="targetMargin" value="10" step="0.5" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          <div class="flex items-center justify-between">
+            <label class="text-xs text-gray-400">10% Chemical Buffer</label>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="chemBuffer" checked class="sr-only peer">
+              <div class="toggle-track w-9 h-5 bg-gray-700 rounded-full peer-checked:bg-emerald-600 transition-colors"></div>
+              <div class="toggle-dot absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full transition-transform peer-checked:translate-x-4"></div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 5: Overheads (collapsible) -->
+      <div>
+        <div class="section-header flex items-center justify-between text-xs font-semibold text-gray-400 uppercase tracking-wider" onclick="toggleCollapse('s5')">
+          <span>Overheads (Rs/batch)</span>
+          <span class="text-gray-600 text-xs">▼</span>
+        </div>
+        <div id="s5" class="collapse-content open mt-2 space-y-1.5">
+          <div><label class="text-xs text-gray-400">Manpower</label><input type="number" id="oh_Manpower" value="15000" step="500" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          <div><label class="text-xs text-gray-400">Electricity</label><input type="number" id="oh_Electricity" value="12000" step="500" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          <div><label class="text-xs text-gray-400">Water/Utilities</label><input type="number" id="oh_Water" value="3000" step="100" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          <div><label class="text-xs text-gray-400">Maintenance/Misc</label><input type="number" id="oh_Maintenance" value="5000" step="500" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+          <div><label class="text-xs text-gray-400">Logistics/Transport</label><input type="number" id="oh_Logistics" value="8000" step="500" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+        </div>
+      </div>
+
+      <!-- Section 6: Batch Size -->
+      <div>
+        <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Batch Size</div>
+        <div><label class="text-xs text-gray-400">Input RM (kg)</label><input type="number" id="rmInput" value="6000" step="100" class="w-full bg-gray-800 border border-gray-700 rounded px-2 py-1 text-xs text-white"></div>
+      </div>
+
+      <!-- Section 7: Payable Attribution -->
+      <div>
+        <div class="section-header flex items-center justify-between text-xs font-semibold text-gray-400 uppercase tracking-wider" onclick="toggleCollapse('s_pay')">
+          <span>Payable Attribution</span>
+          <span class="text-gray-600 text-xs">▼</span>
+        </div>
+        <div id="s_pay" class="collapse-content open mt-2 space-y-3">
+          <div class="text-[10px] text-gray-500 italic">Set payable % of LME for co-metals. Implied Ni payable is calculated.</div>
+          <div id="pay_Co_wrap">
+            <label class="text-xs text-gray-400"><span class="inline-block w-2 h-2 rounded-full bg-[#f59e0b] align-middle mr-1"></span>Co Payable % of LME: <span id="pay_Co_val" class="text-white font-mono">65.0</span>%</label>
+            <input type="range" id="pay_Co" value="65" min="0" max="100" step="0.5" class="w-full" style="accent-color:#f59e0b">
+            <div class="flex justify-between text-[10px] text-gray-600 mt-0.5"><span>0%</span><span>100%</span></div>
+            <div id="pay_Co_note" class="hidden text-[10px] text-gray-500 italic mt-0.5">Below 2% threshold — excluded from attribution</div>
+          </div>
+          <div id="pay_Cu_wrap">
+            <label class="text-xs text-gray-400"><span class="inline-block w-2 h-2 rounded-full bg-[#f97316] align-middle mr-1"></span>Cu Payable % of LME: <span id="pay_Cu_val" class="text-white font-mono">70.0</span>%</label>
+            <input type="range" id="pay_Cu" value="70" min="0" max="100" step="0.5" class="w-full" style="accent-color:#f97316">
+            <div class="flex justify-between text-[10px] text-gray-600 mt-0.5"><span>0%</span><span>100%</span></div>
+            <div id="pay_Cu_note" class="hidden text-[10px] text-gray-500 italic mt-0.5">Below 2% threshold — excluded from attribution</div>
+          </div>
+          <div id="pay_Sn_wrap">
+            <label class="text-xs text-gray-400"><span class="inline-block w-2 h-2 rounded-full bg-[#8b5cf6] align-middle mr-1"></span>Sn Payable % of LME: <span id="pay_Sn_val" class="text-white font-mono">55.0</span>%</label>
+            <input type="range" id="pay_Sn" value="55" min="0" max="100" step="0.5" class="w-full" style="accent-color:#8b5cf6">
+            <div class="flex justify-between text-[10px] text-gray-600 mt-0.5"><span>0%</span><span>100%</span></div>
+            <div id="pay_Sn_note" class="hidden text-[10px] text-gray-500 italic mt-0.5">Below 2% threshold — excluded from attribution</div>
+          </div>
+          <div class="bg-gray-800 border border-emerald-700 rounded-lg p-3 space-y-1">
+            <div class="text-[10px] text-gray-400 uppercase tracking-wider font-semibold">Implied Ni Payable</div>
+            <div class="text-2xl font-bold font-mono" id="impliedNiPayablePct">0.0<span class="text-base">% of Ni LME</span></div>
+            <div class="text-xs text-gray-400 font-mono">= ₹<span id="impliedNiPricePerKg">0</span> / kg Ni content in RM</div>
+            <div class="text-[10px] text-gray-500">Co-metal attribution: ₹<span id="coMetalAttributionRs">0</span></div>
+            <div class="text-[10px] text-gray-500">Remaining for Ni: ₹<span id="remainingForNiRs">0</span></div>
+          </div>
+          <div id="payWarningNegative" class="hidden text-xs text-red-400 bg-red-900/30 px-2 py-1 rounded">⚠ Co-metal attributions exceed total payable budget</div>
+          <div id="payWarningOver100" class="hidden text-xs text-amber-400 bg-amber-900/30 px-2 py-1 rounded">⚠ Implied Ni payable exceeds LME — check co-metal inputs</div>
+        </div>
+      </div>
+
+      <!-- Section 8: Save to Google Sheet -->
+      <div>
+        <button id="saveToSheetBtn" onclick="saveToGoogleSheet()"
+          class="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium py-2 rounded transition flex items-center justify-center gap-2">
+          <span id="saveToSheetBtnText">📤 Save to Google Sheet</span>
+        </button>
+        <div id="saveToSheetStatus" class="text-[10px] text-center mt-1 hidden"></div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main flex-1 overflow-y-auto p-6 space-y-5">
+      <!-- Hero Card -->
+      <div id="heroCard" class="rounded-2xl p-6 text-white hero-positive">
+        <div id="vendorLine" class="text-[10px] font-mono text-gray-400" style="display:none;"></div>
+        <div class="text-xs uppercase tracking-widest opacity-80">Max Buy Price</div>
+        <div class="flex items-baseline gap-4 mt-1">
+          <div class="text-4xl font-bold">Rs <span id="maxPriceKg">0</span></div>
+          <div class="text-lg opacity-90">/ kg</div>
+        </div>
+        <div class="flex gap-6 mt-2 text-sm">
+          <span>= <span id="pctLME">0</span>% of LME</span>
+        </div>
+        <div id="heroAttribution" class="text-[10px] font-mono text-gray-300 mt-1">
+          <span>Ni <span id="heroImpliedNiPayable" class="text-[#00e5a0]">0</span>%</span>
+          <span class="mx-1.5 opacity-40">·</span>
+          <span>Co <span id="heroPayCo" class="text-[#f59e0b]">65</span>%</span>
+          <span class="mx-1.5 opacity-40">·</span>
+          <span>Cu <span id="heroPayCu" class="text-[#f97316]">70</span>%</span>
+          <span class="mx-1.5 opacity-40">·</span>
+          <span>Sn <span id="heroPaySn" class="text-[#8b5cf6]">55</span>%</span>
+        </div>
+        <div id="heroError" class="hidden mt-2 text-red-200 bg-red-900/40 px-3 py-2 rounded-lg text-sm font-medium">Not viable at current LME & costs</div>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+          <div class="text-xs text-gray-500 uppercase tracking-wide">Ni Produced</div>
+          <div class="text-xl font-bold text-gray-900 mt-1"><span id="niProduced">0</span> kg</div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+          <div class="text-xs text-gray-500 uppercase tracking-wide">Total Chemical Cost</div>
+          <div class="text-xl font-bold text-gray-900 mt-1">Rs <span id="totalChemCost">0</span></div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+          <div class="text-xs text-gray-500 uppercase tracking-wide">RM Dry Weight</div>
+          <div class="text-xl font-bold text-gray-900 mt-1"><span id="rmDryWeight">0</span> kg</div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+          <div class="text-xs text-gray-500 uppercase tracking-wide">Total Revenue</div>
+          <div class="text-xl font-bold text-gray-900 mt-1">Rs <span id="totalRevenueCard">0</span></div>
+        </div>
+      </div>
+
+      <!-- Chart + Cost Breakdown -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+          <div class="text-sm font-semibold text-gray-700 mb-2">Cost Breakdown</div>
+          <div style="height:220px; position:relative; overflow:hidden;">
+            <canvas id="costChart" style="width:100%; height:100%; max-height:220px;"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-sm font-semibold text-gray-700">Process Summary</div>
+            <button onclick="exportCSV()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-1.5 rounded-lg transition-colors">Download Summary (CSV)</button>
+          </div>
+          <div class="space-y-1.5 text-sm">
+            <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">RM Processed (dry)</span><span class="font-mono font-medium"><span id="rmProcessed">0</span> kg</span></div>
+            <div class="flex justify-between py-1 border-b border-gray-50" id="rev_Ni_waterfall"><span style="color:#00e5a0">Ni Revenue</span><span class="font-mono font-medium">+Rs <span id="niRevenue">0</span></span></div>
+            <div class="flex justify-between py-1 border-b border-gray-50" id="rev_Co_waterfall"><span style="color:#f59e0b">Co Revenue</span><span class="font-mono font-medium"><span id="coRevenueDisplay">—</span></span></div>
+            <div class="flex justify-between py-1 border-b border-gray-50" id="rev_Cu_waterfall"><span style="color:#f97316">Cu Revenue</span><span class="font-mono font-medium"><span id="cuRevenueDisplay">—</span></span></div>
+            <div class="flex justify-between py-1 border-b border-gray-50" id="rev_Sn_waterfall"><span style="color:#8b5cf6">Sn Revenue</span><span class="font-mono font-medium"><span id="snRevenueDisplay">—</span></span></div>
+            <div class="flex justify-between py-1 border-b border-gray-50" id="rev_Li_waterfall"><span style="color:#06b6d4">Li Revenue</span><span class="font-mono font-medium"><span id="liRevenueDisplay">—</span></span></div>
+            <div class="flex justify-between py-1 border-b border-gray-100 font-semibold"><span class="text-gray-700">Total Revenue</span><span class="font-mono">+Rs <span id="totalRevenue">0</span></span></div>
+            <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">Total Processing Cost</span><span class="font-mono font-medium">−Rs <span id="totalCost">0</span></span></div>
+            <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">Net Margin (<span id="marginPctLabel">10</span>%)</span><span class="font-mono font-medium">−Rs <span id="marginAmount">0</span></span></div>
+            <div class="flex justify-between py-1 border-b border-gray-50"><span class="text-gray-500">Max Allowable RM Cost</span><span class="font-mono font-medium">Rs <span id="maxRMCost">0</span></span></div>
+            <div class="flex justify-between py-1 text-emerald-700 font-semibold"><span>Max Buy Price</span><span class="font-mono">Rs <span id="maxPriceSummary">0</span>/kg</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payable Attribution Breakdown -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <div class="section-header flex items-center justify-between text-sm font-semibold text-gray-700" onclick="toggleCollapse('payAttribTable')">
+          <span>Payable Attribution Breakdown</span>
+          <span class="text-gray-400 text-xs">▼</span>
+        </div>
+        <div id="payAttribTable" class="collapse-content open mt-3">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="text-gray-500 uppercase tracking-wider border-b border-gray-100">
+                    <th class="text-left py-2 pr-2">Metal</th>
+                    <th class="text-right py-2 px-2">kg in RM</th>
+                    <th class="text-right py-2 px-2">Payable %</th>
+                    <th class="text-right py-2 px-2">Eff. Rs/kg</th>
+                    <th class="text-right py-2 px-2">Attributed Rs</th>
+                    <th class="text-right py-2 pl-2">% of Budget</th>
+                  </tr>
+                </thead>
+                <tbody id="payAttribBody"></tbody>
+              </table>
+            </div>
+            <div>
+              <div class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Budget Split</div>
+              <div id="payAttribBar"></div>
+              <div id="payAttribPills" class="flex flex-wrap gap-2 mt-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Cost Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+        <div class="section-header flex items-center justify-between text-sm font-semibold text-gray-700" onclick="toggleCollapse('costTable')">
+          <span>Detailed Cost Breakdown</span>
+          <span class="text-gray-400 text-xs">▼</span>
+        </div>
+        <div id="costTable" class="collapse-content open mt-3">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="text-gray-500 uppercase tracking-wider border-b border-gray-100">
+                <th class="text-left py-2 pr-2">Item</th>
+                <th class="text-right py-2 px-2">Qty (kg)</th>
+                <th class="text-right py-2 px-2">Unit Price (Rs)</th>
+                <th class="text-right py-2 px-2">Total (Rs)</th>
+                <th class="text-right py-2 pl-2">% of Cost</th>
+              </tr>
+            </thead>
+            <tbody id="costTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Sensitivity Insight -->
+      <div id="sensitivity" class="text-xs text-gray-400 text-center"></div>
+    </main>
+  </div>
+
+  <script>
+    // === CONSTANTS ===
+    const ELEMENTS = ['Ni', 'Co', 'Cu', 'Fe', 'Mn', 'Mg', 'Sn', 'Zn', 'Al', 'Ca', 'Li'];
+    const MW = { Sn: 14, Zn: 65.38, Cu: 63.4, Ni: 58.69, Fe: 55.85, Co: 58.93, Mn: 54.94, Mg: 24.31, Ca: 40.08, Al: 26 };
+    const FIXED_CHEMS = ['SLS', 'Gelatin', 'BoricAcid', 'H2O2', 'SO2'];
+    const VAR_CHEMS = ['H2SO4', 'NaOH', 'Na2CO3'];
+    const ALL_CHEMS = ['H2SO4', 'NaOH', 'Na2CO3', 'SLS', 'Gelatin', 'BoricAcid', 'H2O2', 'SO2'];
+    const CHEM_LABELS = { H2SO4: 'Sulphuric Acid', NaOH: 'Caustic Soda', Na2CO3: 'Soda Ash', SLS: 'SLS', Gelatin: 'Gelatin', BoricAcid: 'Boric Acid', H2O2: 'H₂O₂', SO2: 'SO₂' };
+    const SOLVENTS = ['Solvent', 'Diluent', 'Isodecanol'];
+    const OVERHEADS = ['Manpower', 'Electricity', 'Water', 'Maintenance', 'Logistics'];
+    const OVERHEAD_LABELS = { Manpower: 'Manpower', Electricity: 'Electricity', Water: 'Water/Utilities', Maintenance: 'Maintenance/Misc', Logistics: 'Logistics/Transport' };
+
+    // ─────────────────────────────────────────────────────
+    // GOOGLE SHEETS INTEGRATION
+    // Replace this URL with your deployed Apps Script Web App URL.
+    // See apps_script_save_to_sheet.gs for backend setup instructions.
+    // ─────────────────────────────────────────────────────
+    const GOOGLE_SHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyhVQWyMqvCPalYKZVuwqbvlxnA5OgfbBppHA6sU1mQmXSvIwDI1FqTVDEEb6KyRQF4nQ/exec';
+
+    // === STATE ===
+    function readState() {
+      const s = {};
+      s.elements = {};
+      ELEMENTS.forEach(el => { s.elements[el] = parseFloat(document.getElementById('el_' + el).value) || 0; });
+      s.moisture = parseFloat(document.getElementById('moisture').value) || 0;
+      s.usdInr = parseFloat(document.getElementById('usdInr').value) || 0;
+      s.lme = {};
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { s.lme[m] = parseFloat(document.getElementById('lme_' + m).value) || 0; });
+      s.real = {};
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { s.real[m] = parseFloat(document.getElementById('real_' + m).value) || 0; });
+      s.chemPrices = {};
+      ALL_CHEMS.forEach(c => { s.chemPrices[c] = parseFloat(document.getElementById('chem_' + c).value) || 0; });
+      s.solvPrices = {};
+      SOLVENTS.forEach(c => { s.solvPrices[c] = parseFloat(document.getElementById('solv_' + c).value) || 0; });
+      s.rec = {};
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { s.rec[m] = parseFloat(document.getElementById('rec_' + m).value) || 0; });
+      s.liRevenueOn = document.getElementById('liRevenueOn').value;
+      s.boricAcid = parseFloat(document.getElementById('boricAcid').value) || 0;
+      s.targetMargin = parseFloat(document.getElementById('targetMargin').value) || 0;
+      s.chemBuffer = document.getElementById('chemBuffer').checked;
+      s.overheads = {};
+      OVERHEADS.forEach(o => { s.overheads[o] = parseFloat(document.getElementById('oh_' + o).value) || 0; });
+      s.rmInput = parseFloat(document.getElementById('rmInput').value) || 0;
+      s.pay = {};
+      ['Co','Cu','Sn'].forEach(m => { s.pay[m] = parseFloat(document.getElementById('pay_' + m).value) || 0; });
+      return s;
+    }
+
+    // === FORMATTING ===
+    function formatIndian(n) {
+      if (!isFinite(n)) return '0';
+      const sign = n < 0 ? '-' : '';
+      n = Math.abs(n);
+      let [intPart, decPart] = n.toFixed(0).split('.');
+      let last3 = intPart.slice(-3);
+      let rest = intPart.slice(0, -3);
+      if (rest) {
+        let groups = [];
+        while (rest.length > 0) { groups.push(rest.slice(-2)); rest = rest.slice(0, -2); }
+        return sign + groups.reverse().join(',') + ',' + last3;
+      }
+      return sign + last3;
+    }
+
+    function setText(id, val) { const el = document.getElementById(id); if (el) el.textContent = val; }
+
+    function formatIndianDec(n, dec) {
+      if (dec === undefined) dec = 2;
+      if (!isFinite(n)) return '0';
+      const sign = n < 0 ? '-' : '';
+      n = Math.abs(n);
+      let parts = n.toFixed(dec).split('.');
+      let intPart = parts[0], decPart = parts[1];
+      let last3 = intPart.slice(-3);
+      let rest = intPart.slice(0, -3);
+      if (rest) {
+        let groups = [];
+        while (rest.length > 0) { groups.push(rest.slice(-2)); rest = rest.slice(0, -2); }
+        return sign + groups.reverse().join(',') + ',' + last3 + '.' + decPart;
+      }
+      return sign + last3 + '.' + decPart;
+    }
+
+    // === CALCULATION ENGINE ===
+    function calculate(s, skipSensitivity) {
+      const res = {};
+      res.rmInput = s.rmInput;
+      res.moisture = s.moisture;
+      res.rmProcessed = s.rmInput * (1 - s.moisture / 100);
+
+      // Per-metal LME in Rs/kg
+      res.lmeRs = {};
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { res.lmeRs[m] = s.lme[m] * s.usdInr / 1000; });
+
+      // Effective price per kg (after realization %)
+      res.effPrice = {};
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { res.effPrice[m] = res.lmeRs[m] * s.real[m] / 100; });
+
+      // Element kg
+      res.kg = {};
+      ELEMENTS.forEach(el => { res.kg[el] = (s.elements[el] / 100) * res.rmProcessed; });
+
+      // H2SO4
+      const h2so4Base = {};
+      h2so4Base.Sn = res.kg.Sn * 98 / 14;
+      h2so4Base.Zn = res.kg.Zn * 98 / 65.38;
+      h2so4Base.Cu = res.kg.Cu * 98 / 63.4;
+      h2so4Base.Ni = res.kg.Ni * 98 / 58.69;
+      h2so4Base.Fe = res.kg.Fe * 98 / 55.85;
+      h2so4Base.Co = res.kg.Co * 98 / 58.93;
+      h2so4Base.Mn = res.kg.Mn * 98 / 54.94;
+      h2so4Base.Mg = res.kg.Mg * 98 / 24.31;
+      h2so4Base.Ca = res.kg.Ca * 98 / 40.08;
+      h2so4Base.Al = res.kg.Al * 98 / 26;
+
+      const h2so4SxMul = { Sn: 0, Zn: 1.15, Cu: 1.15 * 2, Ni: 0.6, Fe: 0, Co: 1.15, Mn: 1.15, Mg: 1.15, Ca: 1.15, Al: 0 };
+
+      let h2so4Leach = 0, h2so4Sx = 0;
+      Object.keys(h2so4Base).forEach(el => {
+        h2so4Leach += h2so4Base[el];
+        h2so4Sx += h2so4Base[el] * h2so4SxMul[el];
+      });
+
+      const rawChems = {};
+      rawChems.H2SO4 = h2so4Leach + h2so4Sx;
+
+      // NaOH
+      rawChems.NaOH = 0;
+      rawChems.NaOH += res.kg.Zn * 80 / 65.38;
+      rawChems.NaOH += res.kg.Cu * 80 / 63.4;
+      rawChems.NaOH += res.kg.Ni * 80 / 58.7 * 0.6;
+      rawChems.NaOH += res.kg.Fe * 40 * 3 / 55 / 2;
+      rawChems.NaOH += res.kg.Co * 80 / 58.93 * 2;
+      rawChems.NaOH += res.kg.Mn * 80 / 54.94 * 1.4;
+      rawChems.NaOH += res.kg.Al * 40 * 4 / 26 / 2;
+
+      // Na2CO3
+      rawChems.Na2CO3 = 0;
+      rawChems.Na2CO3 += res.kg.Sn * 106 / 14 * 1.2;
+      rawChems.Na2CO3 += res.kg.Zn * 106 / 65.6;
+      rawChems.Na2CO3 += res.kg.Mg * 106 / 55;
+
+      // Fixed
+      rawChems.SLS = 3;
+      rawChems.Gelatin = 0.5;
+      rawChems.BoricAcid = s.boricAcid;
+      rawChems.H2O2 = res.rmProcessed * 0.006;
+      rawChems.SO2 = 0;
+
+      // Apply buffer
+      const buffer = s.chemBuffer ? 1.1 : 1;
+      res.chemicals = {};
+      ALL_CHEMS.forEach(c => { res.chemicals[c] = rawChems[c] * buffer; });
+
+      // Chemical costs
+      res.chemCosts = {};
+      let totalChemCost = 0;
+      ALL_CHEMS.forEach(c => {
+        res.chemCosts[c] = res.chemicals[c] * s.chemPrices[c];
+        totalChemCost += res.chemCosts[c];
+      });
+      res.totalChemCost = totalChemCost;
+
+      // Solvent costs
+      res.solventQty = 4 * res.kg.Ni / 1000;
+      res.diluentQty = res.solventQty * 6;
+      res.isodecanolQty = res.diluentQty * 0.35;
+      const solvQtys = { Solvent: res.solventQty, Diluent: res.diluentQty, Isodecanol: res.isodecanolQty };
+      res.solvCosts = {};
+      let totalSolvCost = 0;
+      SOLVENTS.forEach(c => {
+        res.solvCosts[c] = solvQtys[c] * s.solvPrices[c];
+        totalSolvCost += res.solvCosts[c];
+      });
+      res.totalSolvCost = totalSolvCost;
+
+      // Overheads
+      res.overheadCosts = {};
+      let totalOverhead = 0;
+      OVERHEADS.forEach(o => {
+        res.overheadCosts[o] = s.overheads[o];
+        totalOverhead += s.overheads[o];
+      });
+      res.totalOverhead = totalOverhead;
+
+      // Total processing cost
+      res.totalProcessingCost = totalChemCost + totalSolvCost + totalOverhead;
+
+      // Metal production (kg) with per-metal recovery
+      res.metalProd = {};
+      res.metalProd.Ni = (s.elements.Ni / 100) * res.rmProcessed * (s.rec.Ni / 100);
+      res.metalProd.Co = (s.elements.Co / 100) * res.rmProcessed * (s.rec.Co / 100);
+      res.metalProd.Cu = (s.elements.Cu / 100) * res.rmProcessed * (s.rec.Cu / 100);
+      res.metalProd.Sn = (s.elements.Sn / 100) * res.rmProcessed * (s.rec.Sn / 100);
+      res.metalProd.Li = (s.elements.Li / 100) * res.rmProcessed * (s.rec.Li / 100);
+
+      res.niProduced = res.metalProd.Ni;
+
+      // Which metals are active: Ni always, Co/Cu/Sn by threshold, Li by toggle
+      res.activeMetals = {};
+      ['Ni','Co','Cu','Sn'].forEach(m => { res.activeMetals[m] = m === 'Ni' || s.elements[m] > 2; });
+      res.activeMetals.Li = s.liRevenueOn === '1';
+      res.activeCoCount = ['Co','Cu','Sn','Li'].filter(m => res.activeMetals[m]).length;
+
+      // Revenue per metal
+      res.metalRevenue = {};
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => {
+        res.metalRevenue[m] = res.activeMetals[m] ? res.metalProd[m] * res.effPrice[m] : 0;
+      });
+      res.totalRevenue = res.metalRevenue.Ni + res.metalRevenue.Co + res.metalRevenue.Cu + res.metalRevenue.Sn + res.metalRevenue.Li;
+
+      // Max allowable RM cost (with target margin)
+      res.marginAmount = res.totalProcessingCost * s.targetMargin / 100;
+      res.maxRMCost = res.totalRevenue - res.totalProcessingCost - res.marginAmount;
+      res.maxPricePerKg = res.maxRMCost / res.rmInput;
+
+      // % of LME = (maxPrice * 1000 / LME_Ni) / Ni% / (1-moisture) * Ni Recovery%
+      // i.e. the USD-basis LME ratio adjusted for grade, moisture, & recovery
+      const moistureFactor = 1 - s.moisture / 100;
+      const niFactor = s.elements.Ni / 100;
+      const niRecoveryFactor = s.rec.Ni / 100;
+      const lmeUsdBasis = s.lme.Ni > 0 ? res.maxPricePerKg * 100000 / s.usdInr / s.lme.Ni : 0;
+      res.pctLME = (moistureFactor > 0 && niFactor > 0 && s.lme.Ni > 0)
+        ? (lmeUsdBasis / (niFactor * moistureFactor)) * niRecoveryFactor : 0;
+
+
+      // Net margin
+      res.netMargin = res.totalRevenue - res.totalProcessingCost - (res.maxPricePerKg * res.rmInput);
+
+      // Sensitivity: 1% change in Ni grade (skip recursion)
+      if (!skipSensitivity) {
+        const s2 = JSON.parse(JSON.stringify(s));
+        s2.elements.Ni += 1;
+        const res2 = calculate(s2, true);
+        res.sensitivityDelta = res2.maxPricePerKg - res.maxPricePerKg;
+      } else {
+        res.sensitivityDelta = 0;
+      }
+
+      // Total metals
+      let metalsSum = 0;
+      ELEMENTS.forEach(el => { metalsSum += s.elements[el]; });
+      res.metalsSum = metalsSum;
+      res.totalWithMoisture = metalsSum + s.moisture;
+      res.over100 = res.totalWithMoisture > 100;
+
+      return res;
+    }
+
+    // === CHART ===
+    let chartInstance = null;
+
+    function updateChart(res) {
+      const ctx = document.getElementById('costChart').getContext('2d');
+      const labels = ['H₂SO₄', 'NaOH', 'Na₂CO₃', 'Solvents', 'Other Chem', 'Overheads'];
+      const vals = [
+        res.chemCosts.H2SO4,
+        res.chemCosts.NaOH,
+        res.chemCosts.Na2CO3,
+        res.totalSolvCost,
+        res.chemCosts.SLS + res.chemCosts.Gelatin + res.chemCosts.BoricAcid + res.chemCosts.H2O2 + res.chemCosts.SO2,
+        res.totalOverhead
+      ];
+      const colors = ['#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#6b7280'];
+
+      if (chartInstance) { chartInstance.destroy(); }
+
+      chartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels,
+          datasets: [{ data: vals, backgroundColor: colors, borderWidth: 0 }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { font: { size: 10 }, boxWidth: 12, padding: 8 } },
+            tooltip: {
+              callbacks: {
+                label: function(ctx) {
+                  const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                  const pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : 0;
+                  return ctx.label + ': Rs ' + formatIndian(ctx.raw) + ' (' + pct + '%)';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // === RENDER ===
+    function render() {
+      const s = readState();
+      const res = calculate(s);
+
+      // Sidebar: total %
+      document.getElementById('totalPct').textContent = res.metalsSum.toFixed(2) + '%';
+      const warnEl = document.getElementById('totalWarning');
+      if (res.over100) { warnEl.classList.remove('hidden'); } else { warnEl.classList.add('hidden'); }
+
+      // Per-metal LME Rs/kg displays
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => {
+        const el = document.getElementById('lme_' + m + '_rs');
+        if (el) el.textContent = formatIndianDec(res.lmeRs[m], 1);
+      });
+
+      // Realization sliders
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => {
+        const valEl = document.getElementById('real_' + m + '_val');
+        const effEl = document.getElementById('real_' + m + '_eff');
+        if (valEl) valEl.textContent = s.real[m];
+        if (effEl) effEl.textContent = formatIndianDec(res.effPrice[m], 1);
+      });
+
+      // Recovery sliders
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => {
+        const el = document.getElementById('rec_' + m + '_val');
+        if (el) el.textContent = s.rec[m].toFixed(1);
+      });
+
+      // Li toggle dimming
+      const liOn = s.liRevenueOn === '1';
+      const liLmeEl = document.getElementById('lme_Li');
+      const liRealSection = document.getElementById('liRealSection');
+      if (liLmeEl) liLmeEl.closest('div').style.opacity = liOn ? '1' : '0.4';
+      if (liRealSection) liRealSection.style.opacity = liOn ? '1' : '0.4';
+      if (liRealSection) liRealSection.style.pointerEvents = liOn ? 'auto' : 'none';
+      if (liLmeEl) liLmeEl.style.pointerEvents = liOn ? 'auto' : 'none';
+
+      // Vendor line in hero card
+      const vName = document.getElementById('vendorName')?.value?.trim() || '';
+      const bRef = document.getElementById('batchRef')?.value?.trim() || '';
+      const vLine = document.getElementById('vendorLine');
+      if (vName || bRef) {
+        let parts = [];
+        if (vName) parts.push('VENDOR: ' + vName);
+        if (bRef) parts.push('LOT: ' + bRef);
+        vLine.textContent = parts.join('  ·  ');
+        vLine.style.display = 'block';
+      } else {
+        vLine.style.display = 'none';
+      }
+
+      // Hero card
+      const hero = document.getElementById('heroCard');
+      const isNeg = res.maxPricePerKg <= 0;
+      const pctLMEVal = res.pctLME;
+      if (isNeg) {
+        hero.className = 'rounded-2xl p-6 text-white hero-negative';
+        document.getElementById('heroError').classList.remove('hidden');
+      } else if (pctLMEVal > 5) {
+        hero.className = 'rounded-2xl p-6 text-white hero-positive';
+        document.getElementById('heroError').classList.add('hidden');
+      } else {
+        hero.className = 'rounded-2xl p-6 text-white hero-warning';
+        document.getElementById('heroError').classList.add('hidden');
+      }
+      document.getElementById('maxPriceKg').textContent = formatIndianDec(res.maxPricePerKg, 2);
+      document.getElementById('pctLME').textContent = formatIndianDec(pctLMEVal, 1);
+
+      // Summary cards
+      document.getElementById('niProduced').textContent = formatIndianDec(res.niProduced, 1);
+      document.getElementById('totalChemCost').textContent = formatIndian(res.totalChemCost);
+      document.getElementById('rmDryWeight').textContent = formatIndianDec(res.rmProcessed, 0);
+      document.getElementById('totalRevenueCard').textContent = formatIndian(res.totalRevenue);
+
+      // Process summary (waterfall)
+      document.getElementById('rmProcessed').textContent = formatIndianDec(res.rmProcessed, 1);
+      document.getElementById('niRevenue').textContent = formatIndian(res.metalRevenue.Ni);
+
+      const wfColors = { Ni: '#00e5a0', Co: '#f59e0b', Cu: '#f97316', Sn: '#8b5cf6', Li: '#06b6d4' };
+      ['Co','Cu','Sn','Li'].forEach(m => {
+        const row = document.getElementById('rev_' + m + '_waterfall');
+        const display = document.getElementById(m.toLowerCase() + 'RevenueDisplay');
+        if (res.activeMetals[m]) {
+          if (row) row.style.opacity = '1';
+          if (display) {
+            display.textContent = '+Rs ' + formatIndian(res.metalRevenue[m]);
+            display.style.color = wfColors[m];
+            display.style.fontStyle = 'normal';
+          }
+        } else {
+          if (row) row.style.opacity = '0.4';
+          if (display) {
+            display.textContent = m === 'Li' ? '— Toggle OFF' : '— below threshold';
+            display.style.color = '#9ca3af';
+            display.style.fontStyle = 'italic';
+          }
+        }
+      });
+      document.getElementById('totalRevenue').textContent = formatIndian(res.totalRevenue);
+      document.getElementById('totalCost').textContent = formatIndian(res.totalProcessingCost);
+      document.getElementById('marginPctLabel').textContent = s.targetMargin;
+      document.getElementById('marginAmount').textContent = formatIndian(res.marginAmount);
+      document.getElementById('maxRMCost').textContent = formatIndian(res.maxRMCost);
+      document.getElementById('maxPriceSummary').textContent = formatIndianDec(res.maxPricePerKg, 2);
+
+      // Chart
+      try { updateChart(res); } catch(e) { console.warn('Chart render error:', e); }
+
+      // Cost table
+      const tbody = document.getElementById('costTableBody');
+      let html = '';
+
+      function addRow(label, qty, unitPrice, total, isSub, extra) {
+        const cls = isSub ? 'font-semibold text-gray-800 border-t border-gray-200' : 'border-b border-gray-50';
+        html += '<tr class="' + cls + '">';
+        html += '<td class="py-1.5 pr-2 text-left">' + label + '</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">' + (qty !== null ? formatIndianDec(qty, 2) : '—') + '</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">' + (unitPrice !== null ? formatIndianDec(unitPrice, 2) : '—') + '</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">' + (total !== null ? formatIndian(total) : '—') + '</td>';
+        html += '<td class="py-1.5 pl-2 text-right font-mono text-xs">' + (extra || '—') + '</td>';
+        html += '</tr>';
+      }
+
+      // Revenue section (prepended at top)
+      const revBg = ' style="background:#f0fdf4"';
+      function revRow(label, qty, up, total, active, pctOfCost) {
+        const cls = active ? '' : ' style="opacity:0.5;font-style:italic"';
+        const pctStr = pctOfCost !== null ? formatIndianDec(pctOfCost, 1) + '%' : '—';
+        html += '<tr' + revBg + cls + '>';
+        html += '<td class="py-1.5 pr-2 text-left">' + label + '</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">' + (qty !== null ? formatIndianDec(qty, 2) : '—') + '</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">' + (up !== null ? formatIndianDec(up, 2) : '—') + '</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">' + (total !== null ? (active ? '+Rs ' + formatIndian(total) : '— below threshold') : '—') + '</td>';
+        html += '<td class="py-1.5 pl-2 text-right font-mono text-xs">' + pctStr + '</td>';
+        html += '</tr>';
+      }
+      const tc = res.totalProcessingCost;
+      revRow('Ni (produced)', res.metalProd.Ni, res.effPrice.Ni, res.metalRevenue.Ni, true, res.metalRevenue.Ni > 0 && tc > 0 ? res.metalRevenue.Ni / tc * 100 : null);
+      revRow('Co (produced)', res.metalProd.Co, res.effPrice.Co, res.metalRevenue.Co, res.activeMetals.Co, res.metalRevenue.Co > 0 && tc > 0 ? res.metalRevenue.Co / tc * 100 : null);
+      revRow('Cu (produced)', res.metalProd.Cu, res.effPrice.Cu, res.metalRevenue.Cu, res.activeMetals.Cu, res.metalRevenue.Cu > 0 && tc > 0 ? res.metalRevenue.Cu / tc * 100 : null);
+      revRow('Sn (produced)', res.metalProd.Sn, res.effPrice.Sn, res.metalRevenue.Sn, res.activeMetals.Sn, res.metalRevenue.Sn > 0 && tc > 0 ? res.metalRevenue.Sn / tc * 100 : null);
+      revRow('Li (produced)', res.metalProd.Li, res.effPrice.Li, res.metalRevenue.Li, res.activeMetals.Li, res.metalRevenue.Li > 0 && tc > 0 ? res.metalRevenue.Li / tc * 100 : null);
+      addRow('Total Revenue', null, null, res.totalRevenue, true, '');
+      html += '<tr><td colspan="5" class="py-1"></td></tr>';
+
+      // Chemicals
+      addRow('H₂SO₄ (Sulphuric Acid)', res.chemicals.H2SO4, s.chemPrices.H2SO4, res.chemCosts.H2SO4, false, '');
+      addRow('NaOH (Caustic Soda)', res.chemicals.NaOH, s.chemPrices.NaOH, res.chemCosts.NaOH, false, '');
+      addRow('Na₂CO₃ (Soda Ash)', res.chemicals.Na2CO3, s.chemPrices.Na2CO3, res.chemCosts.Na2CO3, false, '');
+      addRow('SLS', res.chemicals.SLS, s.chemPrices.SLS, res.chemCosts.SLS, false, '');
+      addRow('Gelatin', res.chemicals.Gelatin, s.chemPrices.Gelatin, res.chemCosts.Gelatin, false, '');
+      addRow('Boric Acid', res.chemicals.BoricAcid, s.chemPrices.BoricAcid, res.chemCosts.BoricAcid, false, '');
+      addRow('H₂O₂', res.chemicals.H2O2, s.chemPrices.H2O2, res.chemCosts.H2O2, false, '');
+      addRow('SO₂', res.chemicals.SO2, s.chemPrices.SO2, res.chemCosts.SO2, false, '');
+      addRow('Total Chemicals', null, null, res.totalChemCost, true, '');
+
+      // Solvents
+      addRow('Solvent', res.solventQty, s.solvPrices.Solvent, res.solvCosts.Solvent, false, '');
+      addRow('Diluent', res.diluentQty, s.solvPrices.Diluent, res.solvCosts.Diluent, false, '');
+      addRow('Isodecanol', res.isodecanolQty, s.solvPrices.Isodecanol, res.solvCosts.Isodecanol, false, '');
+      addRow('Total Solvents', null, null, res.totalSolvCost, true, '');
+
+      // Overheads
+      OVERHEADS.forEach(o => {
+        addRow(OVERHEAD_LABELS[o], null, null, res.overheadCosts[o], false, '');
+      });
+      addRow('Total Overheads', null, null, res.totalOverhead, true, '');
+
+      // Grand total
+      addRow('GRAND TOTAL', null, null, res.totalProcessingCost, true, '');
+
+      tbody.innerHTML = html;
+
+      // Sensitivity
+      const activeStr = res.activeCoCount + ' of 3 (Co/Cu/Sn above 2% threshold)';
+      const payForSen = s.pay;
+      const aboveSen = {};
+      ['Co','Cu','Sn'].forEach(m => { aboveSen[m] = s.elements[m] > 2; });
+      const kgCoRM = (s.elements.Co/100)*res.rmProcessed, kgCuRM = (s.elements.Cu/100)*res.rmProcessed, kgSnRM = (s.elements.Sn/100)*res.rmProcessed, kgNiRM = (s.elements.Ni/100)*res.rmProcessed;
+      const lmeCoRs = s.lme.Co*s.usdInr/1000, lmeCuRs = s.lme.Cu*s.usdInr/1000, lmeSnRs = s.lme.Sn*s.usdInr/1000, lmeNiRs = s.lme.Ni*s.usdInr/1000;
+      const coMetalCostSen = (aboveSen.Co ? kgCoRM*lmeCoRs*payForSen.Co/100 : 0) + (aboveSen.Cu ? kgCuRM*lmeCuRs*payForSen.Cu/100 : 0) + (aboveSen.Sn ? kgSnRM*lmeSnRs*payForSen.Sn/100 : 0);
+      const impliedNiCostSen = res.maxRMCost - coMetalCostSen;
+      const impliedNiPriceSen = kgNiRM > 0 ? impliedNiCostSen / kgNiRM : 0;
+      const impliedNiPctSen = lmeNiRs > 0 ? (impliedNiPriceSen * s.rec.Ni / 100) / lmeNiRs * 100 : 0;
+      const senColor = impliedNiPctSen <= 0 ? '#ef4444' : impliedNiPctSen < 35 ? '#00e5a0' : impliedNiPctSen < 60 ? '#f59e0b' : '#ef4444';
+      document.getElementById('sensitivity').innerHTML = 'Every 1% change in Ni grade → Rs ' + formatIndianDec(res.sensitivityDelta, 2) + '/kg &nbsp;|&nbsp; ' + activeStr
+        + ' &nbsp;|&nbsp; 🧮 Implied Ni payable: <span style="color:' + senColor + '">' + formatIndianDec(impliedNiPctSen, 1) + '% of LME</span>  (₹' + formatIndianDec(impliedNiPriceSen, 1) + '/kg Ni)';
+
+      renderAttribution(s, res);
+    }
+
+    // === PAYABLE ATTRIBUTION ===
+    function renderAttribution(s, res) {
+      const pay = s.pay;
+      const metals = ['Co', 'Cu', 'Sn', 'Ni'];
+      const colors = { Co: '#f59e0b', Cu: '#f97316', Sn: '#8b5cf6', Ni: '#00e5a0' };
+      const rm = res.rmProcessed;
+
+      // Which co-metals are above the 2% threshold
+      const aboveThreshold = {};
+      ['Co','Cu','Sn'].forEach(m => { aboveThreshold[m] = s.elements[m] > 2; });
+
+      // kg in RM (raw content, not produced)
+      const kgRM = {};
+      metals.forEach(m => { kgRM[m] = (s.elements[m] / 100) * rm; });
+
+      // LME Rs/kg for each metal
+      const lmeRs = {};
+      metals.forEach(m => { lmeRs[m] = s.lme[m] * s.usdInr / 1000; });
+
+      // Paid price = LME_Rs/kg * payable% / 100 (gated by 2% threshold)
+      const paidPrice = {};
+      ['Co','Cu','Sn'].forEach(m => {
+        paidPrice[m] = aboveThreshold[m] ? lmeRs[m] * pay[m] / 100 : 0;
+      });
+
+      // Co-metal cost (only metals above threshold)
+      let coMetalCost = 0;
+      ['Co','Cu','Sn'].forEach(m => {
+        if (aboveThreshold[m]) coMetalCost += kgRM[m] * paidPrice[m];
+      });
+
+      // Implied Ni
+      const impliedNiCost = res.maxRMCost - coMetalCost;
+      const impliedNiPrice = kgRM.Ni > 0 ? impliedNiCost / kgRM.Ni : 0;
+      const niRecoveryFactorAttr = s.rec.Ni / 100;
+      const impliedNiPct = lmeRs.Ni > 0 ? (impliedNiPrice * niRecoveryFactorAttr) / lmeRs.Ni * 100 : 0;
+      window.lastImpliedNiPct = impliedNiPct;
+      window.lastImpliedNiPrice = impliedNiPrice;
+
+      // --- Sidebar: dim sliders + show/hide threshold note ---
+      ['Co','Cu','Sn'].forEach(m => {
+        const wrap = document.getElementById('pay_' + m + '_wrap');
+        const note = document.getElementById('pay_' + m + '_note');
+        if (wrap) {
+          wrap.style.opacity = aboveThreshold[m] ? '1' : '0.4';
+          wrap.style.pointerEvents = aboveThreshold[m] ? 'auto' : 'none';
+        }
+        if (note) note.classList.toggle('hidden', aboveThreshold[m]);
+      });
+
+      // --- Sidebar result box ---
+      const pctEl = document.getElementById('impliedNiPayablePct');
+      if (pctEl) {
+        pctEl.innerHTML = formatIndianDec(impliedNiPct, 1) + '<span class="text-base">% of Ni LME</span>';
+        const color = impliedNiPct <= 0 ? '#ef4444'
+          : impliedNiPct < 35 ? '#00e5a0'
+          : impliedNiPct < 60 ? '#f59e0b'
+          : '#ef4444';
+        pctEl.style.color = color;
+      }
+      setText('impliedNiPricePerKg', formatIndianDec(impliedNiPrice, 1));
+      setText('coMetalAttributionRs', formatIndian(coMetalCost));
+      setText('remainingForNiRs', formatIndian(impliedNiCost));
+
+      // Warnings
+      const warnNeg = document.getElementById('payWarningNegative');
+      const warnOver = document.getElementById('payWarningOver100');
+      if (warnNeg) warnNeg.classList.toggle('hidden', impliedNiCost >= 0);
+      if (warnOver) warnOver.classList.toggle('hidden', impliedNiPct <= 100);
+
+      // --- Hero pill line ---
+      setText('heroImpliedNiPayable', formatIndianDec(impliedNiPct, 1));
+      ['Co','Cu','Sn'].forEach(m => {
+        const heroEl = document.getElementById('heroPay' + m);
+        if (heroEl) {
+          if (aboveThreshold[m]) {
+            heroEl.textContent = pay[m].toFixed(0);
+            heroEl.style.color = colors[m];
+            heroEl.style.fontStyle = 'normal';
+          } else {
+            heroEl.textContent = '—';
+            heroEl.style.color = '#6b7280';
+            heroEl.style.fontStyle = 'italic';
+          }
+        }
+      });
+
+      // --- Main panel table ---
+      const tbody = document.getElementById('payAttribBody');
+      if (tbody) {
+        const budget = res.maxRMCost;
+        let html = '';
+        metals.forEach(m => {
+          const isNi = m === 'Ni';
+          const below = !isNi && !aboveThreshold[m];
+          const kg = kgRM[m];
+          const pctVal = isNi ? impliedNiPct : pay[m];
+          const effPrice = isNi ? impliedNiPrice : paidPrice[m];
+          const attr = isNi ? impliedNiCost : (aboveThreshold[m] ? kg * paidPrice[m] : 0);
+          const budgetPct = budget > 0 ? attr / budget * 100 : 0;
+
+          const bg = isNi ? ' style="background:#f0fdf4"' : '';
+          const dim = below ? ' style="opacity:0.4;font-style:italic"' : '';
+          const pctStr = isNi ? formatIndianDec(pctVal, 1) + '%'
+            : below ? '—' : pctVal.toFixed(1) + '%';
+
+          html += '<tr' + bg + dim + '>';
+          html += '<td class="py-1.5 pr-2 text-left' + (isNi ? ' font-semibold' : '') + '"><span class="inline-block w-2 h-2 rounded-full align-middle mr-1" style="background:' + colors[m] + '"></span>' + m + '</td>';
+          html += '<td class="py-1.5 px-2 text-right font-mono">' + formatIndianDec(kg, 2) + '</td>';
+          html += '<td class="py-1.5 px-2 text-right font-mono">' + pctStr + '</td>';
+          html += '<td class="py-1.5 px-2 text-right font-mono">' + (below || effPrice < 0 ? '—' : '₹' + formatIndianDec(effPrice, 1)) + '</td>';
+          html += '<td class="py-1.5 px-2 text-right font-mono' + (isNi ? ' font-semibold' : '') + '">₹' + formatIndian(attr) + '</td>';
+          html += '<td class="py-1.5 pl-2 text-right font-mono text-xs' + (isNi ? ' font-semibold' : '') + '">' + (below ? '—' : formatIndianDec(budgetPct, 1) + '%') + '</td>';
+          html += '</tr>';
+        });
+
+        // Total row
+        html += '<tr class="border-t border-gray-200 font-semibold text-gray-800">';
+        html += '<td class="py-1.5 pr-2 text-left">Max RM Cost</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">—</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">—</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">—</td>';
+        html += '<td class="py-1.5 px-2 text-right font-mono">₹' + formatIndian(budget) + '</td>';
+        html += '<td class="py-1.5 pl-2 text-right font-mono">100%</td>';
+        html += '</tr>';
+
+        tbody.innerHTML = html;
+      }
+
+      // --- Stacked bar ---
+      const barContainer = document.getElementById('payAttribBar');
+      if (barContainer) {
+        const vals = {};
+        let posTotal = 0;
+        metals.forEach(m => {
+          const v = m === 'Ni' ? Math.max(0, impliedNiCost) : (aboveThreshold[m] ? Math.max(0, kgRM[m] * paidPrice[m]) : 0);
+          vals[m] = v;
+          posTotal += v;
+        });
+
+        let barHtml = '<div class="flex h-5 rounded-full overflow-hidden">';
+        if (posTotal > 0) {
+          metals.forEach(m => {
+            const pct = vals[m] / posTotal * 100;
+            if (pct > 0) {
+              barHtml += '<div style="width:' + pct + '%;background:' + colors[m] + '" class="flex items-center justify-center text-[10px] text-white font-medium';
+              if (pct < 8) barHtml += ' text-[0px]';
+              barHtml += '" title="' + m + ': ' + formatIndianDec(pct, 1) + '%">' + m + '</div>';
+            }
+          });
+        } else {
+          barHtml += '<div class="w-full bg-gray-200 flex items-center justify-center text-xs text-gray-500">No data</div>';
+        }
+        barHtml += '</div>';
+
+        barHtml += '<div class="flex gap-3 mt-1 text-[10px] text-gray-500">';
+        metals.forEach(m => {
+          if (vals[m] > 0) {
+            barHtml += '<span><span class="inline-block w-2 h-2 rounded-full align-middle mr-1" style="background:' + colors[m] + '"></span>' + m + '</span>';
+          }
+        });
+        barHtml += '</div>';
+        barContainer.innerHTML = barHtml;
+      }
+
+      // --- Effective price pills (skip below-threshold metals) ---
+      const pillsContainer = document.getElementById('payAttribPills');
+      if (pillsContainer) {
+        let pillHtml = '';
+        ['Co','Cu','Sn'].forEach(m => {
+          if (!aboveThreshold[m]) return;
+          pillHtml += '<span class="text-[10px] font-mono bg-gray-100 rounded px-2 py-0.5" style="color:' + colors[m] + '">'
+            + m + ': ₹' + formatIndianDec(paidPrice[m], 1) + '/kg · ' + pay[m] + '% LME</span>';
+        });
+        pillsContainer.innerHTML = pillHtml;
+      }
+    }
+
+    // === COLLAPSE ===
+    function toggleCollapse(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle('open');
+    }
+
+    // === CSV EXPORT ===
+    function exportCSV() {
+      const s = readState();
+      const res = calculate(s);
+      const now = new Date();
+      let csv = 'Ni-RM Buy Price Calculator - Summary\n\n';
+      csv += 'Vendor Name, ' + (document.getElementById('vendorName')?.value || 'Not specified') + '\n';
+      csv += 'Batch / Lot Ref, ' + (document.getElementById('batchRef')?.value || 'Not specified') + '\n';
+      csv += 'Export Date, ' + now.toISOString().split('T')[0] + '\n';
+      csv += 'Export Time, ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + '\n';
+      csv += '---\n';
+      csv += 'INPUTS\n';
+      csv += 'Parameter,Value\n';
+      ELEMENTS.forEach(el => { csv += el + ' %, ' + s.elements[el] + '\n'; });
+      csv += 'Moisture %, ' + s.moisture + '\n';
+      csv += 'USD/INR, ' + s.usdInr + '\n';
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { csv += 'LME ' + m + ' (USD/t), ' + s.lme[m] + '\n'; });
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { csv += 'Realization ' + m + ' %, ' + s.real[m] + '\n'; });
+      csv += 'Li Revenue Toggle, ' + (s.liRevenueOn === '1' ? 'ON' : 'OFF') + '\n';
+      ALL_CHEMS.forEach(c => { csv += CHEM_LABELS[c] + ' (Rs/kg), ' + s.chemPrices[c] + '\n'; });
+      SOLVENTS.forEach(c => { csv += c + ' (Rs/kg), ' + s.solvPrices[c] + '\n'; });
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { csv += 'Recovery ' + m + ' %, ' + s.rec[m] + '\n'; });
+      csv += 'Boric Acid (kg), ' + s.boricAcid + '\n';
+      csv += 'Chemical Buffer, ' + (s.chemBuffer ? 'ON' : 'OFF') + '\n';
+      OVERHEADS.forEach(o => { csv += OVERHEAD_LABELS[o] + ' (Rs), ' + s.overheads[o] + '\n'; });
+      csv += 'Input RM (kg), ' + s.rmInput + '\n\n';
+      csv += 'OUTPUTS\n';
+      csv += 'Parameter,Value\n';
+      csv += 'RM Processed (kg), ' + res.rmProcessed + '\n';
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { csv += m + ' Produced (kg), ' + res.metalProd[m] + '\n'; });
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { csv += m + ' Effective Price (Rs/kg), ' + res.effPrice[m] + '\n'; });
+      ['Ni','Co','Cu','Sn','Li'].forEach(m => { csv += m + ' Revenue (Rs), ' + res.metalRevenue[m] + '\n'; });
+      ['Co','Cu','Sn'].forEach(m => { csv += m + ' above 2% threshold, ' + res.activeMetals[m] + '\n'; });
+      csv += 'Li Revenue Active, ' + (res.activeMetals.Li ? 'Yes' : 'No') + '\n';
+      csv += 'Active Co-products, ' + res.activeCoCount + ' of 4\n';
+      csv += 'Total Revenue (Rs), ' + res.totalRevenue + '\n';
+      csv += 'Total Chemical Cost (Rs), ' + res.totalChemCost + '\n';
+      csv += 'Total Solvent Cost (Rs), ' + res.totalSolvCost + '\n';
+      csv += 'Total Overhead Cost (Rs), ' + res.totalOverhead + '\n';
+      csv += 'Total Processing Cost (Rs), ' + res.totalProcessingCost + '\n';
+      csv += 'Max Allowable RM Cost (Rs), ' + res.maxRMCost + '\n';
+      csv += 'Max Buy Price (Rs/kg), ' + res.maxPricePerKg + '\n';
+      csv += '% of LME (Ni basis), ' + res.pctLME + '\n';
+      csv += 'Net Margin (Rs), ' + res.netMargin + '\n\n';
+
+      // Payable Attribution
+      const pay_csv = s.pay;
+      const above_csv = {};
+      ['Co','Cu','Sn'].forEach(m => { above_csv[m] = s.elements[m] > 2; });
+      const kgRM_csv = {};
+      ['Co','Cu','Sn','Ni'].forEach(m => { kgRM_csv[m] = (s.elements[m]/100) * res.rmProcessed; });
+      const lmeRs_csv = {};
+      ['Co','Cu','Sn','Ni'].forEach(m => { lmeRs_csv[m] = s.lme[m] * s.usdInr / 1000; });
+      const paid_csv = {};
+      ['Co','Cu','Sn'].forEach(m => { paid_csv[m] = above_csv[m] ? lmeRs_csv[m] * pay_csv[m] / 100 : 0; });
+      const coCost_csv = (above_csv.Co ? kgRM_csv.Co*paid_csv.Co : 0) + (above_csv.Cu ? kgRM_csv.Cu*paid_csv.Cu : 0) + (above_csv.Sn ? kgRM_csv.Sn*paid_csv.Sn : 0);
+      const imbued_csv = res.maxRMCost - coCost_csv;
+      const imbuedPrice_csv = kgRM_csv.Ni > 0 ? imbued_csv / kgRM_csv.Ni : 0;
+      const imbuedPct_csv = lmeRs_csv.Ni > 0 ? imbuedPrice_csv / lmeRs_csv.Ni * 100 : 0;
+
+      function payCsvVal(m) { return above_csv[m] ? pay_csv[m] : 'N/A (below 2% threshold)'; }
+      function payCsvCost(m) { return above_csv[m] ? (kgRM_csv[m] * paid_csv[m]) : 0; }
+
+      csv += 'PAYABLE ATTRIBUTION\n';
+      csv += 'Co Payable % of LME,' + payCsvVal('Co') + '\n';
+      csv += 'Cu Payable % of LME,' + payCsvVal('Cu') + '\n';
+      csv += 'Sn Payable % of LME,' + payCsvVal('Sn') + '\n';
+      csv += 'Co Effective Price (Rs/kg),' + paid_csv.Co + '\n';
+      csv += 'Cu Effective Price (Rs/kg),' + paid_csv.Cu + '\n';
+      csv += 'Sn Effective Price (Rs/kg),' + paid_csv.Sn + '\n';
+      csv += 'Co kg in RM,' + kgRM_csv.Co + '\n';
+      csv += 'Cu kg in RM,' + kgRM_csv.Cu + '\n';
+      csv += 'Sn kg in RM,' + kgRM_csv.Sn + '\n';
+      csv += 'Ni kg in RM,' + kgRM_csv.Ni + '\n';
+      csv += 'Co Attributed Budget (Rs),' + payCsvCost('Co') + '\n';
+      csv += 'Cu Attributed Budget (Rs),' + payCsvCost('Cu') + '\n';
+      csv += 'Sn Attributed Budget (Rs),' + payCsvCost('Sn') + '\n';
+      csv += 'Implied Ni Cost (Rs),' + imbued_csv + '\n';
+      csv += 'Implied Ni Payable % of LME,' + imbuedPct_csv + '\n';
+      csv += 'Implied Ni Price (Rs/kg Ni content),' + imbuedPrice_csv + '\n\n';
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'ni_buy_price_summary.csv';
+      link.click();
+      URL.revokeObjectURL(link.href);
+    }
+
+    // === SAVE TO GOOGLE SHEET ===
+    async function saveToGoogleSheet() {
+      const btn = document.getElementById('saveToSheetBtn');
+      const btnText = document.getElementById('saveToSheetBtnText');
+      const status = document.getElementById('saveToSheetStatus');
+
+      if (!GOOGLE_SHEET_WEBHOOK_URL || GOOGLE_SHEET_WEBHOOK_URL.includes('PASTE_YOUR')) {
+        status.textContent = '⚠ Google Sheet URL not configured';
+        status.className = 'text-[10px] text-center mt-1 text-amber-400';
+        status.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btnText.textContent = '⏳ Saving...';
+      status.classList.add('hidden');
+
+      try {
+        const s = readState();
+        const res = calculate(s);
+
+        const payload = {
+          vendorName: document.getElementById('vendorName')?.value || '',
+          batchRef:   document.getElementById('batchRef')?.value || '',
+          elements:   s.elements,
+          moisture:   s.moisture,
+          usdInr:     s.usdInr,
+          lme:        s.lme,
+          realization: {
+            Ni: parseFloat(document.getElementById('real_Ni')?.value) || 0,
+            Co: parseFloat(document.getElementById('real_Co')?.value) || 0,
+            Cu: parseFloat(document.getElementById('real_Cu')?.value) || 0,
+            Sn: parseFloat(document.getElementById('real_Sn')?.value) || 0,
+            Li: parseFloat(document.getElementById('real_Li')?.value) || 0,
+          },
+          recovery: s.rec,
+          liRevenueOn: document.getElementById('liRevenueOn')?.value === '1' ? 'ON' : 'OFF',
+          rmInput:    s.rmInput,
+          rmProcessed: res.rmProcessed,
+          totalChemCost: res.totalChemCost,
+          totalSolvCost: res.totalSolvCost,
+          totalOverhead: res.totalOverhead,
+          totalProcessingCost: res.totalProcessingCost,
+          totalRevenue: res.totalRevenue,
+          targetMargin: s.targetMargin,
+          marginAmount: res.marginAmount,
+          maxRMCost: res.maxRMCost,
+          maxPricePerKg: res.maxPricePerKg,
+          pctLME: res.pctLME,
+          payCo: parseFloat(document.getElementById('pay_Co')?.value) || 0,
+          payCu: parseFloat(document.getElementById('pay_Cu')?.value) || 0,
+          paySn: parseFloat(document.getElementById('pay_Sn')?.value) || 0,
+          impliedNiPct: window.lastImpliedNiPct || 0,
+          impliedNiPrice: window.lastImpliedNiPrice || 0,
+        };
+
+        await fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+
+        btnText.textContent = '✓ Saved!';
+        status.textContent = 'Saved to Google Sheet';
+        status.className = 'text-[10px] text-center mt-1 text-green-400';
+        status.classList.remove('hidden');
+
+        setTimeout(() => {
+          btnText.textContent = '📤 Save to Google Sheet';
+          btn.disabled = false;
+        }, 2000);
+
+      } catch (err) {
+        btnText.textContent = '📤 Save to Google Sheet';
+        status.textContent = '✗ Failed to save — check connection';
+        status.className = 'text-[10px] text-center mt-1 text-red-400';
+        status.classList.remove('hidden');
+        btn.disabled = false;
+        console.error('Save to Google Sheet failed:', err);
+      }
+    }
+
+    // === BIND EVENTS ===
+    function bindAll() {
+      const allInputs = document.querySelectorAll('input');
+      allInputs.forEach(inp => {
+        inp.addEventListener('input', render);
+        inp.addEventListener('change', render);
+      });
+    }
+
+    // === INIT ===
+    document.addEventListener('DOMContentLoaded', function() {
+      try {
+        bindAll();
+        render();
+      } catch(e) {
+        console.error('Ni-RM Calculator error:', e);
+        document.getElementById('heroCard').innerHTML =
+          '<div class="text-red-300">Error loading calculator. Check console for details.</div>';
+      }
+    });
+  </script>
+  <div style="text-align:center;padding:12px 16px;font-size:14px;color:#9ca3af;background:#f9fafb;border-top:1px solid #e5e7eb;font-family:'Inter',system-ui,sans-serif;">
+    Made by <strong>Parth Chauhan</strong> &amp; <strong>Manan Batra</strong> &middot; contact <a href="mailto:parth.c0910@gmail.com" style="color:#3b82f6;text-decoration:none;">parth.c0910@gmail.com</a>
+  </div>
+</body>
+</html>
